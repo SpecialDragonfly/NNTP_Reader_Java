@@ -674,6 +674,8 @@ Live testing uses **anonymous access to eternal-september, `eternal-september.*`
 
 ### Phase 1: Skeleton and provider check
 
+**Status: complete** (2026-11-29, branch `phase-1-skeleton`). Probe findings are in `docs/provider-notes.md`.
+
 *Builds*
 - Remove the old code. Add the repo skeleton, `.gitignore`, `.env.example`, `config.example.yml` and the `Makefile`.
 - Backend: pom, config records with validation, the env check, Flyway `V1__init.sql`, HikariCP, Javalin `/health` and the Dockerfile.

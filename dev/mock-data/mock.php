@@ -13,7 +13,7 @@ declare(strict_types=1);
  * "generate" clears those rows first, so it can be run repeatedly. Output is deterministic (fixed seed).
  *
  * Groups:
- *   mock.big  5,000 messages; article numbers start at 4294960000 (above 2^32); threads up to 6 levels deep.
+ *   mock.big  5,000 messages; article numbers 4294965000-4294969999 (straddling 2^32 = 4294967296); threads up to 6 levels deep.
  *   mock.misc edge cases: a phantom thread root, non-ASCII and HTML-looking subjects, a <script> body,
  *             a very long line, nested quotes, an uncached body, sparse article numbers.
  *   mock.chat a few small threads and one message cross-posted with mock.misc.
@@ -21,7 +21,7 @@ declare(strict_types=1);
 final class MockData
 {
     public const DOMAIN = '@mock.invalid>';
-    public const BIG_FIRST_ARTICLE = 4294960000;
+    public const BIG_FIRST_ARTICLE = 4294965000;
     public const BIG_COUNT = 5000;
     public const MAX_DEPTH = 5; // root is depth 0, so 6 levels
 

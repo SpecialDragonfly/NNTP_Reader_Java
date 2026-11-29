@@ -51,11 +51,16 @@ browser ──HTTP:8000──► frontend (nginx + php-fpm)
 ├── spec.md                    # product spec
 ├── technical-spec.md          # this document
 ├── docker-compose.yml
+├── Makefile                   # demo commands: up, fake, probe, mock-data, mock-clear
 ├── .env.example               # committed; .env is git-ignored
 ├── .github/workflows/ci.yml
 ├── config/
 │   ├── config.example.yml     # committed
 │   └── config.yml             # git-ignored
+├── dev/
+│   └── mock-data/             # deterministic mock.* generator (phase 2)
+├── docs/provider-notes.md     # phase 1 probe findings
+├── fake-nntp/                 # fake NNTP server + scenarios (phase 4)
 ├── backend/
 │   ├── Dockerfile
 │   ├── pom.xml
@@ -95,8 +100,8 @@ nntp:
   host: news.eternal-september.org
   port: 119
   tls: false                  # false | implicit | starttls  (only false is implemented in v1)
-  username: changeme
-  password: changeme
+  username: null              # optional; null/absent = anonymous (no AUTHINFO)
+  password: null
   maxConnections: 4           # hard ceiling, never exceeded
   reservedForBodies: 1        # T8; must be < maxConnections
   connectTimeoutSeconds: 15
@@ -110,8 +115,7 @@ sync:
   insertBatchSize: 500
 
 groups:                       # seed patterns (T1); RFC 3977 wildmat
-  - comp.lang.java.programmer
-  - uk.*
+  - eternal-september.*       # readable anonymously; the default for development and demos
 
 api:
   port: 8080
@@ -195,7 +199,7 @@ public interface NntpConnection extends AutoCloseable {
 
 - There are two lanes. The **sync lane** has `maxConnections − reservedForBodies` permits. The **body lane** has `reservedForBodies` permits.
 - A body request takes a body-lane permit. If none is free, it may take a free sync-lane permit without waiting for it. Otherwise it waits on the body lane. Sync work only ever uses the sync lane. The total number of open sockets is therefore never more than `maxConnections`, and the concurrency tests assert this.
-- Connections open lazily, authenticate (`AUTHINFO USER/PASS`) and are cached per lane. Idle connections close after 5 minutes, because servers drop idle sessions.
+- Connections open lazily and are cached per lane. If `username` is set, they authenticate with `AUTHINFO USER/PASS`; otherwise they stay anonymous. eternal-september serves `eternal-september.*` to anonymous clients. If an anonymous connection gets `480` (authentication required), the backend logs an ERROR naming the group and marks that group's sync as failed. It doesn't retry until credentials are configured. Idle connections close after 5 minutes, because servers drop idle sessions.
 - A borrower that gets an `NntpException` where `isConnectionBroken()` is true (IO error, timeout, `400`/`502`/`503`) gives the connection back as **broken**. The pool closes it without sending QUIT, and the next borrower gets a fresh one.
 - The pool tracks each connection's current group, so `RangeFetcher` only sends `GROUP` when the group differs.
 - If authentication fails (`481`/`482`), the backend logs an ERROR and pauses sync for 15 minutes. It doesn't keep hammering the server.
@@ -615,9 +619,21 @@ services:
     ports: ["8000:80"]
     restart: unless-stopped
 
+  fake-nntp:                     # dev/demo only: docker compose --profile fake up
+    build: ./fake-nntp
+    profiles: ["fake"]
+    volumes: ["./fake-nntp/scenarios:/scenarios:ro"]
+
 volumes:
   dbdata:
 ```
+
+**Fake NNTP server** (`fake-nntp/`, a small standalone Maven project). The same code runs in-process in backend tests and as the `fake-nntp` compose service. Scenarios are YAML files in `fake-nntp/scenarios/`, each defining groups with a low/high range, a message generator (seeded, so output is deterministic), and fault injection: per-command latency, dropping the connection every *n* commands, failing given ranges *n* times, and a `renumber` trigger. The default scenario serves:
+- `fake.huge`: 200,000 articles numbered from 2³² − 100,000 to 2³² + 100,000, so it crosses the 32-bit boundary.
+- `fake.flaky`: one range always fails, which demonstrates `dead`.
+- `fake.renumber`: drops its high mark when an admin command is sent.
+
+To point the backend at it, set `nntp.host: fake-nntp`. The repo layout (§3) gains `fake-nntp/` and a top-level `Makefile` of demo commands (`make up`, `make fake`, `make mock-data`, `make mock-clear`).
 
 The backend image is a multi-stage build: `maven:3.9-eclipse-temurin-21` builds the code, and the result runs on `eclipse-temurin:21-jre` as a non-root user, with `-XX:MaxRAMPercentage=75`.
 
@@ -643,19 +659,146 @@ The backend image is a multi-stage build: `maven:3.9-eclipse-temurin-21` builds 
 
 ## 10. Delivery
 
-The phases are those in `spec.md` §10. Phase 1 breaks down as follows:
+These phases replace the order in `spec.md` §10. The UI is built early against mock data, so every later phase adds behaviour to pages you have already seen.
 
-1. Remove the old code. Add the repo skeleton, `.gitignore`, `.env.example` and `config.example.yml`.
-2. Backend: pom, config records, loader and validation, the env check, Flyway `V1__init.sql`, HikariCP, Javalin `/health` (with the NNTP part stubbed as `"unknown"`), and the Dockerfile.
-3. Frontend: Dockerfile (nginx and fpm), bootstrap with the `PHP_INT_SIZE` check, and a `/` page showing backend and DB health.
-4. `docker-compose.yml`. `docker compose up` must reach a green page.
-5. CI workflow (T12).
-6. Spike: connect to eternal-september and record `CAPABILITIES`, `OVER` support and the auth flow in `docs/provider-notes.md`. This must finish before phase 2.
+**Gate.** Each phase ends with a **review stop**. It must:
+- be committed on its own branch, `phase-N-<slug>` off `redesign`;
+- have CI green;
+- come with a demo script: the exact commands to run and what you should see.
+
+The next phase does not start until the review is signed off. Feedback from a review is fixed in that phase before moving on.
+
+Live testing uses **anonymous access to eternal-september, `eternal-september.*` groups only**. Two kinds of mock data cover what live data can't show:
+- **Mock DB data:** `mock.*` groups, inserted by `make mock-data` and removed by `make mock-clear`. It never touches real groups.
+- **The fake NNTP server** (§8): 64-bit article numbers, volume, and faults.
+
+### Phase 1: Skeleton and provider check
+
+*Builds*
+- Remove the old code. Add the repo skeleton, `.gitignore`, `.env.example`, `config.example.yml` and the `Makefile`.
+- Backend: pom, config records with validation, the env check, Flyway `V1__init.sql`, HikariCP, Javalin `/health` and the Dockerfile.
+- Frontend: Dockerfile (nginx and fpm), bootstrap with the `PHP_INT_SIZE` check, and a `/` page.
+- `docker-compose.yml` and the CI workflow (T12).
+- `make probe`: a one-shot backend command that connects anonymously to eternal-september and prints `CAPABILITIES`, `LIST ACTIVE eternal-september.*`, and `GROUP` plus `OVER` for the last 5 articles of one group. Findings are recorded in `docs/provider-notes.md`.
+
+*You'll see*
+- `make up`, then http://localhost:8000 shows **Backend OK · DB OK · NNTP: not checked**.
+- Stop the DB with `docker compose stop db` and the page shows DB down.
+- `make probe` prints real server output.
+- `docs/provider-notes.md` exists.
+
+*Mock data:* none.
+
+### Phase 2: Reader UI on mock data
+
+*Builds*
+- `make mock-data` inserts:
+  - 3 `mock.*` groups.
+  - `mock.big` with 5,000 messages whose article numbers start at 4,294,960,000, so they cross 2³².
+  - Threads up to 6 deep, including a phantom root and a cross-post.
+  - Bodies in `message_bodies`, covering quote levels, URLs, a non-ASCII subject (RFC 2047 already decoded) and a very long line.
+  - `thread_groups` rows, written directly by the script.
+- Frontend pages:
+  - Subscribed groups (`/`).
+  - Group view, threaded (`/g/{name}`) and flat (`/g/{name}/flat`), both with keyset pagination.
+  - Thread view (`/t/{id}`) as a tree.
+  - A body pane loaded with htmx.
+  - Read and star state, written to `read_state`.
+- Backend: `GET /groups/{name}/articles/{n}/body` and `GET /messages/{id}/body`, serving **from the cache only**. A cache miss returns `404 not_cached` until phase 6.
+
+*You'll see*
+- Browse the `mock.*` groups.
+- Page through 5,000 articles, with numbers above 4,294,967,295 shown correctly.
+- Open threads and read bodies with quote colouring and links.
+- Mark messages read or starred, and they stay marked after a reload.
+
+*Mock data:* all of it. Live NNTP is not used.
+
+### Phase 3: Live catalogue and subscriptions
+
+*Builds*
+- `CommonsNetConnection` (single connection). `CatalogueService` runs `LIST ACTIVE` and `NEWSGROUPS`.
+- Wildmat matching and seeding (T1).
+- `PUT /groups/{name}/subscription` and `POST /groups/refresh-list`.
+- `GET /health` now checks NNTP.
+- Catalogue page with search and subscribe/unsubscribe buttons.
+
+*You'll see*
+- The real `eternal-september.*` groups with descriptions on `/catalogue`.
+- The groups matched by `config.yml` are already subscribed.
+- Unsubscribe one, restart the backend, and it stays unsubscribed.
+- The health page shows NNTP OK.
+
+*Mock data:* the `mock.*` groups stay visible alongside real ones until you run `make mock-clear`.
+
+### Phase 4: Live sync on one connection, with threading
+
+*Builds*
+- `GroupPlanner`, `sync_ranges`, `RangeFetcher` (OVER/XOVER), `OverviewParser`, `HeaderDecoder`, `DateParser` and ingest (§5.5).
+- `HighWaterAdvancer`, run sequentially on one connection.
+- The Threader and `thread_groups` maintenance (§5.7).
+- `POST /groups/{name}/sync` and the "Sync now" button.
+- The `fake-nntp` service and scenarios.
+
+*You'll see*
+- Press "Sync now" on a real `eternal-september.*` group. Its real articles appear in the flat and threaded views from phase 2.
+- Run `make fake`, which points the backend at `fake-nntp`, then sync `fake.huge`. All 200,000 articles land, numbered across the 2³² boundary, with no gaps (a count query is included in the demo script).
+- Sync again and it fetches only new articles.
+
+*Mock data:* the fake server, for 64-bit numbers and volume.
+
+### Phase 5: Multithreaded sync and status page
+
+*Builds*
+- `ConnectionPool` with two lanes, `RangeDispatcher` (round-robin), virtual threads, and retry with backoff.
+- `dead` ranges and `retry-dead`.
+- Graceful shutdown and startup recovery.
+- `GET /status`, plus a status page polled every 2 s with admin buttons.
+
+*You'll see*
+- Sync `fake.huge` from empty with `maxConnections: 4`. The status page shows 3 busy sync connections, articles/s, and ranges counting down. It finishes noticeably faster than in phase 4.
+- `fake.flaky` shows retries, then a `dead` range with its error. "Retry dead" sends it back to pending.
+- `docker compose restart backend` mid-sync, and the sync resumes with no duplicates or gaps (verification query included).
+- A live sync of several `eternal-september.*` groups at once.
+
+*Mock data:* the fake server, for faults and speed.
+
+### Phase 6: Live bodies and read state
+
+*Builds*
+- Fetch bodies on demand over the body lane, with `BodyDecoder` (§5.8), single-flight, and `430` handling.
+- Unread counts per group.
+
+*You'll see*
+- Open a real `eternal-september.*` article: the body arrives in about a second. Open it again and it's instant, served from the cache.
+- An article opens even while a big sync holds every sync connection.
+- Unread counts drop as you read.
+- A message that has expired on the server shows "no longer on server".
+
+*Mock data:* the fake server, for encoded and multipart bodies and for a body request made while the sync lane is saturated.
+
+### Phase 7: Polish
+
+*Builds*
+- `SyncScheduler` (periodic).
+- `ConfigWatcher` hot reload.
+- Detecting the need for a resync, and the resync action (T7).
+- The daily catalogue refresh.
+- A pagination performance check against `fake.huge`.
+
+*You'll see*
+- Set `intervalMinutes: 1` and new articles on `fake-nntp` arrive by themselves.
+- Edit `config.yml` (add a pattern, change `chunkSize`) and the change applies without a restart. A bad YAML edit is logged and ignored.
+- Trigger `fake.renumber`: the group is flagged on the status page, and "Resync" rebuilds it while read state survives.
+
+### Later (not scheduled)
+
+Binaries, full-text search, multiple users, posting and TLS (`spec.md` §10 phase 7).
 
 ---
 
 ## 11. Open items
 
-- Whether MySQL `FULLTEXT` on `subject` is enough for search (phase 7).
+- Whether MySQL `FULLTEXT` on `subject` is enough for search (Later).
 - A retention or expiry policy (`spec.md` §12).
 - How often to re-check `needs_resync` groups for false positives, for example a provider briefly reporting a stale `high`.

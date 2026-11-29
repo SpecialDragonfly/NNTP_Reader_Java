@@ -1,0 +1,26 @@
+{
+    "name": "nntp-reader/frontend",
+    "description": "PHP frontend for the NNTP reader",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.3",
+        "ext-pdo": "*",
+        "twig/twig": "^3.0",
+        "nikic/fast-route": "^1.3",
+        "guzzlehttp/guzzle": "^7.9"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": { "Reader\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Reader\\Tests\\": "tests/" }
+    },
+    "config": {
+        "platform": { "php": "8.3.0" },
+        "sort-packages": true
+    }
+}

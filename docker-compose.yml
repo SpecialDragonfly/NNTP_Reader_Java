@@ -2,10 +2,10 @@ services:
   db:
     image: mysql:8.4
     environment:
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:?set DB_NAME in .env (cp .env.example .env, or run make up)}
+      MYSQL_USER: ${DB_USER:?set DB_USER in .env (cp .env.example .env, or run make up)}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env (cp .env.example .env, or run make up)}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env (cp .env.example .env, or run make up)}
     volumes: [dbdata:/var/lib/mysql]
     healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h", "localhost"], interval: 5s, retries: 20 }
 
@@ -15,9 +15,9 @@ services:
     environment: &dbenv
       DB_HOST: db
       DB_PORT: "3306"
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:?set DB_NAME in .env (cp .env.example .env, or run make up)}
+      DB_USER: ${DB_USER:?set DB_USER in .env (cp .env.example .env, or run make up)}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env (cp .env.example .env, or run make up)}
     volumes: ["./config/config.yml:/config/config.yml:ro"]
     healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"], interval: 10s }
     stop_grace_period: 40s

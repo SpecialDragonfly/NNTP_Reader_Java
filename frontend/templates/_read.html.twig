@@ -1,0 +1,2 @@
+{# Read marker for message m; oob=true when sent alongside a body fragment. #}
+<span id="r{{ m.pk }}" class="{{ m.read ? 'read' : 'unread' }}"{% if oob %} hx-swap-oob="true"{% endif %} title="{{ m.read ? 'read' : 'unread' }}">{{ m.read ? '' : '●' }}</span>

@@ -1,0 +1,26 @@
+{% extends 'layout.html.twig' %}
+{% block title %}{{ group.name }} · NNTP Reader{% endblock %}
+{% block body %}
+<nav class="crumbs"><a href="/">Groups</a> › {{ group.name }} · <a href="/g/{{ group.name|url_encode }}/flat">by article number</a></nav>
+<h1>{{ group.name }}</h1>
+{% if group.description %}<p class="meta">{{ group.description }}</p>{% endif %}
+{% if threads is empty %}
+<p class="notice">No threads{% if not first %} on this page{% endif %}.</p>
+{% else %}
+<table class="list" id="threads">
+<tr><th>Subject</th><th>From</th><th>Messages</th><th>Last post</th></tr>
+{% for t in threads %}
+<tr>
+<td><a href="/t/{{ t.root }}?g={{ group.name|url_encode }}">{{ t.subject ?? '(no subject)' }}</a></td>
+<td>{{ t.from_name ?? '(unknown)' }}</td>
+<td class="num">{{ t.count }}</td>
+<td class="num">{{ t.last_posted_at ?? 'no date' }}</td>
+</tr>
+{% endfor %}
+</table>
+{% endif %}
+<p class="pager">
+{% if not first %}<a href="/g/{{ group.name|url_encode }}">« Newest</a>{% endif %}
+{% if next %}<a href="/g/{{ group.name|url_encode }}?before={{ next|url_encode }}" rel="next">Older »</a>{% endif %}
+</p>
+{% endblock %}

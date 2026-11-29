@@ -3,14 +3,35 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# Swap 4xx/5xx replies too: the server sends a readable fragment for each. #}
+    <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}]}'>
     <title>{% block title %}NNTP Reader{% endblock %}</title>
+    <script src="/js/htmx.min.js" defer></script>
     <style>
-        body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 48rem; padding: 0 1rem; color: #222; }
+        body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 56rem; padding: 0 1rem; color: #222; }
+        a { color: #1d4ed8; }
+        nav.crumbs { font-size: .9rem; margin-bottom: 1rem; }
         .status { font-size: 1.25rem; }
         .ok { color: #17803d; }
         .bad { color: #b42318; font-weight: 600; }
         .neutral { color: #666; }
-        .detail { color: #666; font-size: .9rem; }
+        .detail, .meta { color: #666; font-size: .9rem; }
+        table.list { border-collapse: collapse; width: 100%; }
+        table.list td, table.list th { padding: .25rem .5rem; text-align: left; vertical-align: top; border-bottom: 1px solid #eee; }
+        table.list td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .unread { color: #1d4ed8; }
+        .msg { margin: .25rem 0; }
+        .msg .line { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+        .d0 { margin-left: 0; } .d1 { margin-left: 1.5rem; } .d2 { margin-left: 3rem; }
+        .d3 { margin-left: 4.5rem; } .d4 { margin-left: 6rem; } .d5 { margin-left: 7.5rem; }
+        form.star { display: inline; margin: 0; }
+        form.star button { border: none; background: none; cursor: pointer; font-size: 1rem; padding: 0; color: #b45309; }
+        pre.body { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: .9rem;
+                   background: #fafafa; border: 1px solid #eee; padding: .75rem; margin: .5rem 0; }
+        .q1 { color: #1d4ed8; } .q2 { color: #15803d; } .q3 { color: #a16207; } .q4 { color: #7e22ce; }
+        .notice { color: #666; font-style: italic; }
+        .error { color: #b42318; }
+        .pager { margin: 1rem 0; display: flex; gap: 1rem; }
     </style>
 </head>
 <body>

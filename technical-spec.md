@@ -693,6 +693,8 @@ Live testing uses **anonymous access to eternal-september, `eternal-september.*`
 
 ### Phase 2: Reader UI on mock data
 
+**Status: complete** (2026-11-29, branch `phase-2-reader-ui`). Demo with `make mock-data`; remove it with `make mock-clear`.
+
 *Builds*
 - `make mock-data` inserts:
   - 3 `mock.*` groups.

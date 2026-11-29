@@ -1,0 +1,11 @@
+{# Body area for message m and backend result. body_html is built by BodyRenderer (escaped, then linked). #}
+{% if result.status == 'ok' %}
+<details class="meta"><summary>Headers</summary><pre class="body">{{ result.headers ?? '' }}</pre></details>
+{{ body_html|raw }}
+{% elseif result.status == 'not_cached' %}
+<p class="notice">This article's body has not been downloaded yet.</p>
+{% elseif result.status == 'unknown_article' %}
+<p class="notice">This article is not available.</p>
+{% else %}
+<p class="error">Could not reach the backend{% if result.detail ?? null %} ({{ result.detail }}){% endif %}. Try again shortly.</p>
+{% endif %}

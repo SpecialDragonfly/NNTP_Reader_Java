@@ -1,0 +1,4 @@
+<form class="star" method="post" action="/m/{{ m.pk }}/star" hx-post="/m/{{ m.pk }}/star" hx-target="this" hx-swap="outerHTML">
+<input type="hidden" name="return" value="{{ here }}">
+<button type="submit" title="{{ m.starred ? 'Unstar' : 'Star' }}" aria-pressed="{{ m.starred ? 'true' : 'false' }}">{{ m.starred ? '★' : '☆' }}</button>
+</form>

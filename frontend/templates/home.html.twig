@@ -11,4 +11,16 @@
 <ul class="detail">
 {% for s in status %}{% if s.detail %}<li>{{ s.label }}: {{ s.detail }}</li>{% endif %}{% endfor %}
 </ul>
+<h2>Groups</h2>
+{% if groups is null %}
+<p class="error">Groups unavailable: the database cannot be reached.</p>
+{% elseif groups is empty %}
+<p class="notice">No subscribed groups.</p>
+{% else %}
+<table class="list" id="groups">
+{% for g in groups %}
+<tr><td><a href="/g/{{ g.name|url_encode }}">{{ g.name }}</a></td><td class="meta">{{ g.description ?? '' }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
 {% endblock %}

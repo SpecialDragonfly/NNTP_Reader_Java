@@ -1,0 +1,2 @@
+{% include '_body.html.twig' %}
+{% if marked_read %}{% include '_read.html.twig' with {m: m, oob: true} only %}{% endif %}

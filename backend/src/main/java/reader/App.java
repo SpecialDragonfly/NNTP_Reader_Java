@@ -8,6 +8,7 @@ import reader.config.ConfigException;
 import reader.config.ConfigLoader;
 import reader.config.DbEnv;
 import reader.nntp.Probe;
+import reader.store.BodyRepo;
 import reader.store.Database;
 
 import java.nio.file.Path;
@@ -64,7 +65,7 @@ public final class App {
             System.exit(EXIT_STARTUP);
             return;
         }
-        ApiServer api = ApiServer.start(cfg.api().port(), db::isHealthy);
+        ApiServer api = ApiServer.start(cfg.api().port(), db::isHealthy, new BodyRepo(db.dataSource()));
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             log.info("Shutting down");

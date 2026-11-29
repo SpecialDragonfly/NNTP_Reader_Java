@@ -1,0 +1,21 @@
+{% extends 'layout.html.twig' %}
+{% block title %}{{ group.name }} (by number) · NNTP Reader{% endblock %}
+{% block body %}
+<nav class="crumbs"><a href="/">Groups</a> › <a href="/g/{{ group.name|url_encode }}">{{ group.name }}</a> › by article number</nav>
+<h1>{{ group.name }}</h1>
+{% if messages is empty %}
+<p class="notice">No articles{% if not first %} on this page{% endif %}.</p>
+{% else %}
+<div id="articles">
+{% for m in messages %}
+<div class="msg"><span class="meta num">#{{ m.article }}</span>
+{% include '_msgline.html.twig' with {m: m, here: here} only %}
+</div>
+{% endfor %}
+</div>
+{% endif %}
+<p class="pager">
+{% if not first %}<a href="/g/{{ group.name|url_encode }}/flat">« Newest</a>{% endif %}
+{% if next %}<a href="/g/{{ group.name|url_encode }}/flat?before={{ next|url_encode }}" rel="next">Older »</a>{% endif %}
+</p>
+{% endblock %}

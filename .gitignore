@@ -1,3 +1,7 @@
 .idea/
 target/
 *.iml
+.env
+config/config.yml
+frontend/vendor/
+.phpunit.cache/

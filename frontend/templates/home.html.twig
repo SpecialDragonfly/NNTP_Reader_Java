@@ -1,0 +1,14 @@
+{% extends 'layout.html.twig' %}
+{% block body %}
+<h1>NNTP Reader</h1>
+<p class="status" id="status">
+{%- for s in status -%}
+    {%- if not loop.first %} · {% endif -%}
+    {%- set cls = s.ok ? 'ok' : (s.text in ['not checked', 'unknown'] ? 'neutral' : 'bad') -%}
+    <span class="{{ cls }}">{{ s.label }}{{ s.label == 'NNTP' ? ':' : '' }} {{ s.text }}</span>
+{%- endfor -%}
+</p>
+<ul class="detail">
+{% for s in status %}{% if s.detail %}<li>{{ s.label }}: {{ s.detail }}</li>{% endif %}{% endfor %}
+</ul>
+{% endblock %}

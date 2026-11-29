@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes: [dbdata:/var/lib/mysql]
+    healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h", "localhost"], interval: 5s, retries: 20 }
+
+  backend:
+    build: ./backend
+    depends_on: { db: { condition: service_healthy } }
+    environment: &dbenv
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes: ["./config/config.yml:/config/config.yml:ro"]
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"], interval: 10s }
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on: { backend: { condition: service_started }, db: { condition: service_healthy } }
+    environment:
+      <<: *dbenv
+      BACKEND_URL: http://backend:8080
+    ports: ["8000:80"]
+    restart: unless-stopped
+
+volumes:
+  dbdata:

@@ -1,0 +1,23 @@
+nntp:
+  host: news.eternal-september.org
+  port: 119
+  tls: false                  # false | implicit | starttls  (only false is implemented in v1)
+  username: null              # optional; null/absent = anonymous (no AUTHINFO)
+  password: null
+  maxConnections: 4           # hard ceiling, never exceeded
+  reservedForBodies: 1        # must be < maxConnections
+  connectTimeoutSeconds: 15
+  readTimeoutSeconds: 60
+
+sync:
+  intervalMinutes: 15         # 0 = manual only
+  chunkSize: 5000             # articles per range / OVER request, 100..100000
+  maxAttemptsPerChunk: 5
+  backoffBaseSeconds: 5       # retry delay = min(base * 2^(attempts-1), 600) +/- 20% jitter
+  insertBatchSize: 500
+
+groups:                       # seed patterns; RFC 3977 wildmat
+  - eternal-september.*       # readable anonymously; the default for development and demos
+
+api:
+  port: 8080

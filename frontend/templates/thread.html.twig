@@ -1,0 +1,17 @@
+{% extends 'layout.html.twig' %}
+{% block title %}{{ subject ?? 'Thread' }} · NNTP Reader{% endblock %}
+{% block body %}
+<nav class="crumbs"><a href="/">Groups</a>{% if group %} › <a href="/g/{{ group.name|url_encode }}">{{ group.name }}</a>{% endif %} › thread</nav>
+<h1>{{ subject ?? '(no subject)' }}</h1>
+<div id="thread">
+{% for node in tree %}
+<div class="msg d{{ node.depth }}">
+{% if node.msg.is_phantom %}
+<div class="line notice">(message not available)</div>
+{% else %}
+{% include '_msgline.html.twig' with {m: node.msg, here: here} only %}
+{% endif %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

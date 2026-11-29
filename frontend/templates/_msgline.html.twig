@@ -1,0 +1,8 @@
+{# One message line with its body slot. Needs m, here. #}
+<div class="line">
+{% include '_read.html.twig' with {m: m, oob: false} only %}
+{% include 'star.html.twig' with {m: m, here: here} only %}
+<a href="/m/{{ m.pk }}/body" hx-get="/m/{{ m.pk }}/body" hx-target="#b{{ m.pk }}" hx-swap="innerHTML">{{ m.subject ?? '(no subject)' }}</a>
+<span class="meta">{{ m.from_name ?? '(unknown)' }} · {{ m.posted_at ?? 'no date' }}</span>
+</div>
+<div id="b{{ m.pk }}" class="bodyslot"></div>

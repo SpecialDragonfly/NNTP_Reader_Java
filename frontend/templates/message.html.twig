@@ -1,0 +1,8 @@
+{% extends 'layout.html.twig' %}
+{% block title %}{{ m.subject ?? '(no subject)' }} · NNTP Reader{% endblock %}
+{% block body %}
+<nav class="crumbs"><a href="/">Groups</a> › message</nav>
+<h1>{{ m.subject ?? '(no subject)' }}</h1>
+<p class="meta">{% include 'star.html.twig' with {m: m, here: here} only %} {{ m.from_name ?? '(unknown)' }} · {{ m.posted_at ?? 'no date' }}</p>
+{% include '_body.html.twig' %}
+{% endblock %}

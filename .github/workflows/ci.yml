@@ -25,6 +25,26 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: reader
+          MYSQL_USER: reader
+          MYSQL_PASSWORD: reader
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # PdoStoreIT runs against this database; locally it skips when DB_HOST is unset.
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_NAME: reader
+      DB_USER: reader
+      DB_PASSWORD: reader
     steps:
       - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
@@ -32,6 +52,8 @@ jobs:
           php-version: "8.3"
           extensions: pdo_mysql, pdo_sqlite
           coverage: none
+      - name: Load schema
+        run: mysql -h 127.0.0.1 -ureader -preader reader < ../backend/src/main/resources/db/migration/V1__init.sql
       - run: composer install --no-interaction --no-progress
       - run: vendor/bin/phpunit
 

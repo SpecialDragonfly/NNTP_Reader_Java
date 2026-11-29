@@ -9,6 +9,7 @@
     <testsuites>
         <testsuite name="unit">
             <directory>tests</directory>
+            <directory suffix="IT.php">tests</directory>
         </testsuite>
     </testsuites>
     <source>
